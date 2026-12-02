@@ -1,8 +1,12 @@
-# Teltaq Data Plane API: Python console sample
+# Teltaq API console for Python
 
-A small, menu-driven console app for trying every capability of the Teltaq
-Data Plane API (`/v1`). It uses the **official OpenAI Python SDK** as its only
-client:
+[![CI](https://github.com/teltaq/teltaq-api-python/actions/workflows/ci.yml/badge.svg)](https://github.com/teltaq/teltaq-api-python/actions/workflows/ci.yml)
+
+A menu-driven console for trying every capability of the
+[Teltaq](https://teltaq.com) Data Plane API (`/v1`): chat, model comparisons,
+Auto routing, tools, agents and workflows, documents (RAG), decision models,
+and background runs of form apps and suites. It uses the **official OpenAI
+Python SDK** as its only client:
 
 - **OpenAI-compatible endpoints** (`/v1/models`, `/v1/chat/completions`) use
   the SDK's typed calls (`client.models.list()`,
@@ -16,48 +20,53 @@ client:
   envelope (raised as `openai.APIStatusError`) and server-sent events all go
   through the SDK.
 
-One file (`teltaq_console.py`), two dependencies (`openai`, `httpx`).
+One file (`teltaq_console.py`), two dependencies (`openai`, `httpx`). Read it
+as a cookbook: each menu command is one short function.
 
-## Setup
+## What you need
 
-You need Python 3.9 or later, and a Teltaq account on the **Pro** or **Team**
-plan.
+- Python 3.10 or later.
+- A Teltaq account on the **Pro** or **Team** plan (API access).
+- An API key. In Teltaq, open **Settings → API keys** (personal workspace) or
+  **Team settings → API keys** (team workspace), create a key and copy the
+  secret (`tq_sk_...`); it is shown only once. A key works in the workspace it
+  was created in, as you, with the scopes you gave it. Options 15–17 need the
+  `apps` scope and 18–20 the `suites` scope.
 
-1. **Create an API key.** In Teltaq, go to **Settings → API keys** for a
-   Personal key, or **Team settings → API keys** for a team key. Copy the
-   secret (`tq_sk_...`); it is shown only once. A key works in the workspace
-   it was created in, as you, with the scopes you gave it. Options 15–17 need
-   the `apps` scope and 18–20 the `suites` scope. Keys created before those
-   scopes existed don't have them, so create a new key to try them.
-2. **Install:**
+## Run it
 
-   ```bash
-   cd samples/dataplane-python
-   python -m venv .venv
-   . .venv/bin/activate          # Windows: .venv\Scripts\activate
-   pip install -r requirements.txt
-   ```
+With [uv](https://docs.astral.sh/uv/):
 
-3. **Configure.** Either copy `.env.example` to `.env` (read automatically,
-   and git-ignored) or set the variables in your shell:
+```bash
+git clone https://github.com/teltaq/teltaq-api-python
+cd teltaq-api-python
+uv sync
+cp .env.example .env              # then put your key in .env
+uv run python teltaq_console.py
+```
 
-   | Variable | Required | Default | Purpose |
-   |---|---|---|---|
-   | `TELTAQ_API_KEY` | yes | | Your `tq_sk_...` key |
-   | `TELTAQ_BASE_URL` | no | `https://api.teltaq.com/v1` | API base URL. Production: `https://api.teltaq.com/v1` |
-   | `TELTAQ_MODEL` | no | | A chat `provider_connection_id` to pre-select in pickers |
-   | `TELTAQ_VERBOSE` | no | `0` | `1` starts with request/response logging on |
+Or with plain pip:
 
-   ```bash
-   export TELTAQ_API_KEY=tq_sk_...          # PowerShell: $env:TELTAQ_API_KEY = "tq_sk_..."
-   export TELTAQ_BASE_URL=https://api.teltaq.com/v1
-   ```
+```bash
+python -m venv .venv
+. .venv/bin/activate              # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python teltaq_console.py
+```
 
-4. **Run:**
+Settings come from `.env` next to the script (read automatically, and
+git-ignored) or from your shell:
 
-   ```bash
-   python teltaq_console.py
-   ```
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `TELTAQ_API_KEY` | yes | | Your `tq_sk_...` key |
+| `TELTAQ_BASE_URL` | no | `https://api.teltaq.com/v1` | API base URL |
+| `TELTAQ_MODEL` | no | | A chat `provider_connection_id` to pre-select in pickers |
+| `TELTAQ_VERBOSE` | no | `0` | `1` starts with request/response logging on |
+
+```bash
+export TELTAQ_API_KEY=tq_sk_...          # PowerShell: $env:TELTAQ_API_KEY = "tq_sk_..."
+```
 
 ## The menu
 
@@ -207,7 +216,7 @@ print(run["output"])
 
 | Symptom | Cause |
 |---|---|
-| `Could not reach the API` | Nothing is listening at `TELTAQ_BASE_URL`. |
+| `Could not reach the API` | Nothing is listening at `TELTAQ_BASE_URL`, or a proxy blocks it |
 | `401 invalid_api_key` | Wrong key, or a key from a different Teltaq environment or database |
 | `401 api_key_revoked` / `api_key_expired` | Create a new key |
 | `403 feature_locked` | Your plan doesn't include API access (Pro / Team) or the capability (`feature` says which) |
@@ -223,5 +232,24 @@ print(run["output"])
 | `429 rate_limit_exceeded` / `insufficient_quota` | The per-key requests-per-minute limit, or the monthly message cap |
 | `blocked` tool results | The tool may have side effects. Choose `tool_mode` `all`, unless the workspace requires approval for such tools, in which case the API always refuses them |
 
-The full API reference is on the Teltaq docs site under **Docs → API**, and the
-backend serves its OpenAPI document at `/v1/openapi.json`.
+## Tests
+
+```bash
+uv run pytest        # offline: a fake API, no key needed
+uv run ruff check .
+```
+
+`tests/smoke.py` is a read-only check against a real workspace
+(`TELTAQ_API_KEY=... uv run python tests/smoke.py`).
+
+## Learn more
+
+- [API documentation](https://teltaq.com/docs/api) and the OpenAPI document at
+  `https://api.teltaq.com/v1/openapi.json`
+- [Agents](https://teltaq.com/docs/agents), [apps](https://teltaq.com/docs/apps)
+  and [suites](https://teltaq.com/docs/suites)
+- More samples: [github.com/teltaq](https://github.com/teltaq)
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

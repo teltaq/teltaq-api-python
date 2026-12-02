@@ -1,0 +1,21 @@
+name: Smoke (live API)
+
+# Run by hand before a release. Needs the repository secret TELTAQ_API_KEY
+# (a key for a test workspace) and, optionally, the variable TELTAQ_BASE_URL.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --locked
+      - run: uv run python tests/smoke.py
+        env:
+          TELTAQ_API_KEY: ${{ secrets.TELTAQ_API_KEY }}
+          TELTAQ_BASE_URL: ${{ vars.TELTAQ_BASE_URL || 'https://api.teltaq.com/v1' }}
